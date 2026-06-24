@@ -1,0 +1,18 @@
+{
+  "name": "van-rysel-scraper",
+  "version": "1.0.0",
+  "description": "Tableau de bord de prédiction de performance pour l'équipe continentale Van Rysel Roubaix. Construit avec HTML/JS/Chart.js côté front, Python côté scraping, GitHub Actions pour l'automatisation.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.18.1",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1"
+  }
+}

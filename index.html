@@ -438,69 +438,123 @@ const riders = [
 let currentRider = 0;
 
 // Generate PMC data
-function genPMC(ctl0, atl0, tsb0, n) {
-  let ctl = ctl0 - 15, atl = atl0 - 5;
-  const ctls=[], atls=[], tsbs=[], labels=[];
-  const now = new Date();
-  for(let i=n;i>=0;i--) {
-    const d = new Date(now); d.setDate(d.getDate()-i);
-    labels.push(d.toLocaleDateString('fr',{month:'short',day:'numeric'}));
-    const tss = 40 + Math.random()*80 + (i<20?30:0) - (i<5?20:0);
-    ctl = ctl + (tss - ctl)/42;
-    atl = atl + (tss - atl)/7;
-    ctls.push(Math.round(ctl*10)/10);
-    atls.push(Math.round(atl*10)/10);
-    tsbs.push(Math.round((ctl-atl)*10)/10);
+// Appel au backend Node.js
+async function fetchPMCFromBackend() {
+  try {
+    const response = await fetch('http://localhost:3000/athlete/pmc');
+    const data = await response.json();
+    
+    // Extraction pour Chart.js
+    const labels = data.history.map(day => day.date);
+    const ctls = data.history.map(day => day.ctl);
+    const atls = data.history.map(day => day.atl);
+    const tsbs = data.history.map(day => day.tsb);
+    
+    return { labels, ctls, atls, tsbs, current: data.current };
+  } catch (error) {
+    console.error("Erreur de connexion au backend Node :", error);
+    return null;
   }
-  return {labels, ctls, atls, tsbs};
 }
 
 // ── PMC CHART ──
 const ctx = document.getElementById('pmcChart').getContext('2d');
-let chartData = genPMC(72, 81, -9, 90);
-let pmcChart = new Chart(ctx, {
-  type: 'line',
-  data: {
-    labels: chartData.labels,
-    datasets: [
-      { label:'CTL', data: chartData.ctls, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.07)', borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
-      { label:'ATL', data: chartData.atls, borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.07)', borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
-      { label:'TSB', data: chartData.tsbs, borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,0.05)',  borderWidth:1.5, pointRadius:0, fill:true, tension:0.4, borderDash:[4,3] },
-    ]
-  },
-  options: {
-    responsive:true, maintainAspectRatio:false,
-    interaction:{ mode:'index', intersect:false },
-    plugins:{
-      legend:{ position:'top', labels:{ color:'#7a8599', font:{size:11}, boxWidth:12, padding:14 } },
-      tooltip:{
-        backgroundColor:'#111827', borderColor:'#1e2d45', borderWidth:1,
-        titleColor:'#e8eaf0', bodyColor:'#7a8599',
-        callbacks:{ label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}` }
-      }
-    },
-    scales:{
-      x:{ ticks:{ color:'#7a8599', font:{size:10}, maxTicksLimit:8 }, grid:{ color:'rgba(255,255,255,0.04)' } },
-      y:{ ticks:{ color:'#7a8599', font:{size:10} }, grid:{ color:'rgba(255,255,255,0.04)' } }
-    }
+let pmcChart;
+
+async function initChart() {
+  const data = await fetchPMCFromBackend();
+
+  if (!data) {
+    console.error("Impossible de charger les données. Le serveur Node tourne-t-il ?");
+    return;
   }
-});
+
+  pmcChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.labels,
+      datasets: [
+        { label:'CTL', data: data.ctls, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.07)', borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
+        { label:'ATL', data: data.atls, borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.07)', borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
+        { label:'TSB', data: data.tsbs, borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,0.05)',  borderWidth:1.5, pointRadius:0, fill:true, tension:0.4, borderDash:[4,3] },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{ position:'top', labels:{ color:'#7a8599', font:{size:11}, boxWidth:12, padding:14 } },
+        tooltip:{
+          backgroundColor:'#111827', borderColor:'#1e2d45', borderWidth:1,
+          titleColor:'#e8eaf0', bodyColor:'#7a8599',
+          callbacks:{ label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}` }
+        }
+      },
+      scales:{
+        x:{ ticks:{ color:'#7a8599', font:{size:10}, maxTicksLimit:8 }, grid:{ color:'rgba(255,255,255,0.04)' } },
+        y:{ ticks:{ color:'#7a8599', font:{size:10} }, grid:{ color:'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+
+  // Met à jour les gros chiffres (KPIs) en haut avec la forme du jour
+  updateKPIs(data.current);
+}
+
+// ── MISE À JOUR DE L'INTERFACE ──
+function updateKPIs(currentData) {
+  document.getElementById('kpi-ctl').textContent = currentData.ctl;
+  document.getElementById('kpi-atl').textContent = currentData.atl;
+  document.getElementById('kpi-tsb').textContent = (currentData.tsb > 0 ? '+' : '') + currentData.tsb;
+  document.getElementById('kpi-tsb').className = 'kpi-value ' + (currentData.tsb > 5 ? 'positive' : currentData.tsb > -10 ? 'neutral' : 'negative');
+  
+  // Barres du prédicteur en bas
+  const ctlPct = Math.round(currentData.ctl) + '%';
+  const tsbPct = Math.min(100, Math.max(0, Math.round((currentData.tsb + 30) / 60 * 100))) + '%';
+  document.getElementById('fb-ctl').style.width = ctlPct;
+  document.getElementById('fb-tsb').style.width = tsbPct;
+  document.getElementById('fv-ctl').textContent = ctlPct;
+  document.getElementById('fv-tsb').textContent = tsbPct;
+}
+
+// Quand on change de coureur
+async function selectRider(idx, btn) {
+  currentRider = idx;
+  const r = riders[idx];
+
+  document.querySelectorAll('.rider-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+
+  // On simule une nouvelle requête à l'API pour ce coureur précis
+  const newData = await fetchPMCFromBackend();
+  
+  if(newData && pmcChart) {
+    pmcChart.data.labels = newData.labels;
+    pmcChart.data.datasets[0].data = newData.ctls;
+    pmcChart.data.datasets[1].data = newData.atls;
+    pmcChart.data.datasets[2].data = newData.tsbs;
+    pmcChart.update();
+    
+    updateKPIs(newData.current);
+  }
+
+  document.getElementById('pred-rider-name').textContent = r.name;
+  renderTeam(idx);
+}
 
 // ── TEAM GRID ──
 function renderTeam(selectedIdx) {
   const g = document.getElementById('teamGrid');
   g.innerHTML = '';
   riders.forEach((r, i) => {
-    const tsb = r.tsb;
+    // Fausse donnée TSB aléatoire pour la grille
+    const tsb = Math.round(Math.random() * 30 - 15); 
     const barPct = Math.min(100, Math.max(0, (tsb + 30) / 60 * 100));
     const barColor = tsb > 5 ? '#22c55e' : tsb > -10 ? '#f59e0b' : '#ef4444';
     const numColor = tsb > 5 ? '#22c55e' : tsb > -10 ? '#f59e0b' : '#ef4444';
     const row = document.createElement('div');
     row.className = 'team-row' + (i===selectedIdx?' selected':'');
     row.innerHTML = `
-      <div class="team-name">${r.name.split(' ')[0]} ${r.name.split(' ')[1][0]}.
-        <div style="font-size:10px;color:var(--muted);margin-top:1px">CTL ${r.ctl}</div>
-      </div>
+      <div class="team-name">${r.name.split(' ')[0]} ${r.name.split(' ')[1][0]}.</div>
       <div class="tsb-bar-wrap"><div class="tsb-bar" style="width:${barPct}%;background:${barColor}"></div></div>
       <div class="tsb-num" style="color:${numColor}">${tsb>0?'+':''}${tsb}</div>`;
     row.onclick = () => selectRider(i, null);
@@ -508,68 +562,15 @@ function renderTeam(selectedIdx) {
   });
 }
 
-// ── SELECT RIDER ──
-function selectRider(idx, btn) {
-  currentRider = idx;
-  const r = riders[idx];
-
-  // Update rider buttons
-  document.querySelectorAll('.rider-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
-
-  // Update KPIs
-  document.getElementById('kpi-ctl').textContent = r.ctl;
-  document.getElementById('kpi-atl').textContent = r.atl;
-  document.getElementById('kpi-tsb').textContent = (r.tsb>0?'+':'')+r.tsb;
-  document.getElementById('kpi-tsb').className = 'kpi-value ' + (r.tsb>5?'positive':r.tsb>-10?'neutral':'negative');
-  document.getElementById('kpi-pred').textContent = r.pred+'/100';
-  document.getElementById('kpi-ctl-sub').textContent = r.ctl > 70 ? '+4 vs semaine dernière' : '+1 vs semaine dernière';
-  document.getElementById('kpi-atl-sub').textContent = r.atl > 75 ? 'Pic de charge · 7j' : 'Charge modérée · 7j';
-  document.getElementById('kpi-tsb-sub').textContent = r.tsb > 5 ? 'Pic de forme ✓' : r.tsb > -10 ? 'Équilibre' : 'Phase de charge';
-
-  // Predictor
-  document.getElementById('pred-rider-name').textContent = r.name;
-  document.getElementById('pred-big').textContent = r.pred;
-  document.getElementById('pred-big').style.color = r.pred>=85?'var(--green)':r.pred>=65?'var(--amber)':'var(--red)';
-  const verdict = r.pred>=85 ? 'Pic de forme — objectif atteint ✓' : r.pred>=65 ? 'Condition correcte — pic à venir' : 'Pas prêt — phase de charge';
-  const vColor = r.pred>=85 ? 'var(--green)' : r.pred>=65 ? 'var(--amber)' : 'var(--red)';
-  document.getElementById('pred-verdict').textContent = verdict;
-  document.getElementById('pred-verdict').style.color = vColor;
-
-  // Factors
-  const ctlPct = Math.round(r.ctl/100*100)+'%';
-  const tsbPct = Math.min(100,Math.max(0,Math.round((r.tsb+30)/60*100)))+'%';
-  document.getElementById('fb-ctl').style.width = ctlPct;
-  document.getElementById('fb-tsb').style.width = tsbPct;
-  document.getElementById('fv-ctl').textContent = ctlPct;
-  document.getElementById('fv-tsb').textContent = tsbPct;
-
-  // Team grid
-  renderTeam(idx);
-
-  // Regen chart
-  const nd = genPMC(r.ctl, r.atl, r.tsb, 90);
-  pmcChart.data.labels = nd.labels;
-  pmcChart.data.datasets[0].data = nd.ctls;
-  pmcChart.data.datasets[1].data = nd.atls;
-  pmcChart.data.datasets[2].data = nd.tsbs;
-  pmcChart.update();
-}
-
-// ── PERIOD CONTROL ──
+// ── PÉRIODE ──
+// Cette partie est désactivée pour l'instant car l'API renvoie toujours 90j fixes
 function setPeriod(days, btn) {
   document.querySelectorAll('.ctrl-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  const r = riders[currentRider];
-  const nd = genPMC(r.ctl, r.atl, r.tsb, days);
-  pmcChart.data.labels = nd.labels;
-  pmcChart.data.datasets[0].data = nd.ctls;
-  pmcChart.data.datasets[1].data = nd.atls;
-  pmcChart.data.datasets[2].data = nd.tsbs;
-  pmcChart.update();
 }
 
 // ── INIT ──
-renderTeam(0);
+initChart().then(() => renderTeam(0));
 </script>
 </body>
 </html>
