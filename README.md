@@ -5,6 +5,7 @@ Construit avec HTML/JS/Chart.js côté front, Python côté scraping, GitHub Act
 
 ## Structure du repo
 
+
 ```
 van-rysel-dashboard/
 │
