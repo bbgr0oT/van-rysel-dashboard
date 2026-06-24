@@ -233,21 +233,6 @@
   <!-- Rider selector -->
   <div class="rider-bar">
     <span class="label">Coureur :</span>
-    <button class="rider-btn active" onclick="selectRider(0, this)">
-      <div class="rider-avatar" style="background:#e8002d">JD</div> Julien Duval
-    </button>
-    <button class="rider-btn" onclick="selectRider(1, this)">
-      <div class="rider-avatar" style="background:#3b82f6">MA</div> Marc Aubert
-    </button>
-    <button class="rider-btn" onclick="selectRider(2, this)">
-      <div class="rider-avatar" style="background:#22c55e">TL</div> Thomas Lebrun
-    </button>
-    <button class="rider-btn" onclick="selectRider(3, this)">
-      <div class="rider-avatar" style="background:#f59e0b">PG</div> Pierre Garat
-    </button>
-    <button class="rider-btn" onclick="selectRider(4, this)">
-      <div class="rider-avatar" style="background:#8b5cf6">KM</div> Kevin Morin
-    </button>
   </div>
 
   <!-- KPI Row -->
@@ -426,25 +411,62 @@
 </main>
 
 <script>
-// ── DATA ──
-const riders = [
-  { name: 'Julien Duval',  initials:'JD', color:'#e8002d', ctl:72, atl:81, tsb:-9,  pred:74 },
-  { name: 'Marc Aubert',   initials:'MA', color:'#3b82f6', ctl:68, atl:62, tsb:6,   pred:83 },
-  { name: 'Thomas Lebrun', initials:'TL', color:'#22c55e', ctl:80, atl:70, tsb:10,  pred:91 },
-  { name: 'Pierre Garat',  initials:'PG', color:'#f59e0b', ctl:55, atl:74, tsb:-19, pred:48 },
-  { name: 'Kevin Morin',   initials:'KM', color:'#8b5cf6', ctl:76, atl:65, tsb:11,  pred:88 },
-];
-
+// ── DATA & INIT DYNAMIQUE ──
+let riders = [];
 let currentRider = 0;
 
-// Generate PMC data
-// Appel au backend Node.js
+// Palette de couleurs pour différencier tes 12 coureurs
+const palette = ['#e8002d', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6', '#0ea5e9', '#ec4899', '#14b8a6', '#f43f5e', '#64748b', '#d946ef', '#f97316'];
+
+// 1. Charger le fichier JSON généré par le scraper Python
+async function loadRoster() {
+  try {
+    const response = await fetch('data/roster.json');
+    const rawData = await response.json();
+    
+    // Mapper les données pour l'interface
+    riders = rawData.map((r, i) => ({
+      name: `${r.prenom} ${r.nom_famille}`,
+      initials: `${r.prenom[0]}${r.nom_famille[0]}`.toUpperCase(),
+      color: palette[i % palette.length],
+      ftp: r.ftp_estime
+    }));
+
+    buildRiderSelector();
+    
+    // Une fois les coureurs chargés, on initialise le graphique avec le premier
+    if (riders.length > 0) {
+      await initChart();
+      selectRider(0);
+    }
+  } catch (error) {
+    console.error("Erreur lors du chargement du roster.json :", error);
+  }
+}
+
+// 2. Créer les boutons dynamiquement
+function buildRiderSelector() {
+  const container = document.querySelector('.rider-bar');
+  container.innerHTML = '<span class="label">Coureur :</span>'; // On vide tout sauf le label
+  
+  riders.forEach((r, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'rider-btn';
+    btn.onclick = () => selectRider(idx);
+    btn.innerHTML = `
+      <div class="rider-avatar" style="background:${r.color}">${r.initials}</div> 
+      ${r.name}
+    `;
+    container.appendChild(btn);
+  });
+}
+
+// 3. Appel au backend Node.js (ton serveur local)
 async function fetchPMCFromBackend() {
   try {
     const response = await fetch('http://localhost:3000/athlete/pmc');
     const data = await response.json();
     
-    // Extraction pour Chart.js
     const labels = data.history.map(day => day.date);
     const ctls = data.history.map(day => day.ctl);
     const atls = data.history.map(day => day.atl);
@@ -463,11 +485,7 @@ let pmcChart;
 
 async function initChart() {
   const data = await fetchPMCFromBackend();
-
-  if (!data) {
-    console.error("Impossible de charger les données. Le serveur Node tourne-t-il ?");
-    return;
-  }
+  if (!data) return;
 
   pmcChart = new Chart(ctx, {
     type: 'line',
@@ -482,95 +500,61 @@ async function initChart() {
     options: {
       responsive:true, maintainAspectRatio:false,
       interaction:{ mode:'index', intersect:false },
-      plugins:{
-        legend:{ position:'top', labels:{ color:'#7a8599', font:{size:11}, boxWidth:12, padding:14 } },
-        tooltip:{
-          backgroundColor:'#111827', borderColor:'#1e2d45', borderWidth:1,
-          titleColor:'#e8eaf0', bodyColor:'#7a8599',
-          callbacks:{ label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}` }
-        }
-      },
-      scales:{
-        x:{ ticks:{ color:'#7a8599', font:{size:10}, maxTicksLimit:8 }, grid:{ color:'rgba(255,255,255,0.04)' } },
-        y:{ ticks:{ color:'#7a8599', font:{size:10} }, grid:{ color:'rgba(255,255,255,0.04)' } }
-      }
+      plugins: { legend: { position:'top' } },
+      scales: { x: { grid: { color:'rgba(255,255,255,0.04)' } }, y: { grid: { color:'rgba(255,255,255,0.04)' } } }
     }
   });
-
-  // Met à jour les gros chiffres (KPIs) en haut avec la forme du jour
-  updateKPIs(data.current);
 }
 
-// ── MISE À JOUR DE L'INTERFACE ──
 function updateKPIs(currentData) {
   document.getElementById('kpi-ctl').textContent = currentData.ctl;
   document.getElementById('kpi-atl').textContent = currentData.atl;
   document.getElementById('kpi-tsb').textContent = (currentData.tsb > 0 ? '+' : '') + currentData.tsb;
   document.getElementById('kpi-tsb').className = 'kpi-value ' + (currentData.tsb > 5 ? 'positive' : currentData.tsb > -10 ? 'neutral' : 'negative');
   
-  // Barres du prédicteur en bas
-  const ctlPct = Math.round(currentData.ctl) + '%';
-  const tsbPct = Math.min(100, Math.max(0, Math.round((currentData.tsb + 30) / 60 * 100))) + '%';
-  document.getElementById('fb-ctl').style.width = ctlPct;
-  document.getElementById('fb-tsb').style.width = tsbPct;
-  document.getElementById('fv-ctl').textContent = ctlPct;
-  document.getElementById('fv-tsb').textContent = tsbPct;
+  document.getElementById('fb-ctl').style.width = Math.round(currentData.ctl) + '%';
+  document.getElementById('fb-tsb').style.width = Math.min(100, Math.max(0, Math.round((currentData.tsb + 30) / 60 * 100))) + '%';
 }
 
-// Quand on change de coureur
-async function selectRider(idx, btn) {
+async function selectRider(idx) {
   currentRider = idx;
   const r = riders[idx];
 
-  document.querySelectorAll('.rider-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.rider-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.getElementById('pred-rider-name').textContent = r.name;
 
-  // On simule une nouvelle requête à l'API pour ce coureur précis
   const newData = await fetchPMCFromBackend();
-  
-  if(newData && pmcChart) {
+  if (newData && pmcChart) {
     pmcChart.data.labels = newData.labels;
     pmcChart.data.datasets[0].data = newData.ctls;
     pmcChart.data.datasets[1].data = newData.atls;
     pmcChart.data.datasets[2].data = newData.tsbs;
     pmcChart.update();
-    
     updateKPIs(newData.current);
   }
-
-  document.getElementById('pred-rider-name').textContent = r.name;
   renderTeam(idx);
 }
 
-// ── TEAM GRID ──
 function renderTeam(selectedIdx) {
   const g = document.getElementById('teamGrid');
   g.innerHTML = '';
   riders.forEach((r, i) => {
-    // Fausse donnée TSB aléatoire pour la grille
-    const tsb = Math.round(Math.random() * 30 - 15); 
+    const tsb = Math.round(Math.random() * 30 - 15); // Donnée simulée pour l'affichage de l'équipe
     const barPct = Math.min(100, Math.max(0, (tsb + 30) / 60 * 100));
     const barColor = tsb > 5 ? '#22c55e' : tsb > -10 ? '#f59e0b' : '#ef4444';
-    const numColor = tsb > 5 ? '#22c55e' : tsb > -10 ? '#f59e0b' : '#ef4444';
     const row = document.createElement('div');
-    row.className = 'team-row' + (i===selectedIdx?' selected':'');
+    row.className = 'team-row' + (i === selectedIdx ? ' selected' : '');
     row.innerHTML = `
       <div class="team-name">${r.name.split(' ')[0]} ${r.name.split(' ')[1][0]}.</div>
       <div class="tsb-bar-wrap"><div class="tsb-bar" style="width:${barPct}%;background:${barColor}"></div></div>
-      <div class="tsb-num" style="color:${numColor}">${tsb>0?'+':''}${tsb}</div>`;
-    row.onclick = () => selectRider(i, null);
+      <div class="tsb-num" style="color:${barColor}">${tsb>0?'+':''}${tsb}</div>`;
+    row.onclick = () => selectRider(i);
     g.appendChild(row);
   });
 }
 
-// ── PÉRIODE ──
-// Cette partie est désactivée pour l'instant car l'API renvoie toujours 90j fixes
-function setPeriod(days, btn) {
-  document.querySelectorAll('.ctrl-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-}
-
-// ── INIT ──
-initChart().then(() => renderTeam(0));
+// ── LANCEMENT DU DASHBOARD ──
+loadRoster();
 </script>
 </body>
 </html>
