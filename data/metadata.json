@@ -1,0 +1,9 @@
+{
+  "derniere_mise_a_jour": "2026-06-24T08:45:18.547472",
+  "saison": 2026,
+  "nb_coureurs": 12,
+  "nb_courses": 8,
+  "source_roster": "ProCyclingStats (avec fallback données intégrées)",
+  "source_courses": "ProCyclingStats + données manuelles enrichies",
+  "prochaine_course": "Tour de Wallonie"
+}

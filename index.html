@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Van Rysel Roubaix — Dashboard Performance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #e8002d;
+    --accent2: #ff6b35;
+    --gold: #f5c518;
+    --text: #e8eaf0;
+    --muted: #7a8599;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --mono: 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #0b0f1a 0%, #0f1c2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 18px; letter-spacing: -1px;
+    color: #fff;
+  }
+  .header h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; }
+  .header .subtitle { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 3px 8px; border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .badge-live { background: rgba(232,0,45,0.15); color: var(--accent); border: 1px solid rgba(232,0,45,0.3); }
+  .badge-season { background: rgba(59,130,246,0.12); color: var(--blue); border: 1px solid rgba(59,130,246,0.25); }
+
+  /* ── LAYOUT ── */
+  .main { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── RIDER SELECTOR ── */
+  .rider-bar {
+    display: flex; gap: 8px; margin-bottom: 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .rider-bar .label { color: var(--muted); font-size: 12px; margin-right: 4px; }
+  .rider-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    transition: all 0.15s; color: var(--text); font-size: 13px;
+    font-family: var(--font);
+  }
+  .rider-btn:hover { border-color: var(--accent); background: var(--surface2); }
+  .rider-btn.active { border-color: var(--accent); background: rgba(232,0,45,0.08); }
+  .rider-avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+  }
+
+  /* ── KPI ROW ── */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+    position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .kpi-card.ctl::before { background: var(--blue); }
+  .kpi-card.atl::before { background: var(--amber); }
+  .kpi-card.tsb::before { background: var(--green); }
+  .kpi-card.pred::before { background: var(--accent); }
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 700; font-family: var(--mono); line-height: 1; }
+  .kpi-value.positive { color: var(--green); }
+  .kpi-value.negative { color: var(--red); }
+  .kpi-value.neutral { color: var(--text); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  /* ── MAIN GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px;
+  }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-tag {
+    font-size: 10px; color: var(--muted); background: var(--surface2);
+    padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border);
+  }
+
+  /* ── PMC CHART ── */
+  .chart-wrap { position: relative; height: 200px; }
+
+  /* ── UPCOMING RACES ── */
+  .race-list { display: flex; flex-direction: column; gap: 8px; }
+  .race-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; background: var(--surface2);
+    border-radius: 8px; border: 1px solid var(--border);
+    transition: border-color 0.15s; cursor: pointer;
+  }
+  .race-item:hover { border-color: var(--accent); }
+  .race-date { font-size: 11px; color: var(--muted); min-width: 60px; font-family: var(--mono); }
+  .race-name { flex: 1; font-size: 13px; font-weight: 500; }
+  .race-cat { font-size: 10px; font-family: var(--mono); padding: 2px 6px; border-radius: 3px; }
+  .cat-hc { background: rgba(232,0,45,0.15); color: var(--accent); }
+  .cat-1 { background: rgba(245,197,24,0.12); color: var(--gold); }
+  .cat-2 { background: rgba(59,130,246,0.12); color: var(--blue); }
+  .race-score {
+    width: 46px; height: 22px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; font-family: var(--mono);
+  }
+  .score-high { background: rgba(34,197,94,0.15); color: var(--green); }
+  .score-mid  { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .score-low  { background: rgba(239,68,68,0.12); color: var(--red); }
+
+  /* ── TEAM OVERVIEW ── */
+  .team-grid { display: flex; flex-direction: column; gap: 6px; }
+  .team-row {
+    display: grid; grid-template-columns: 100px 1fr 46px;
+    align-items: center; gap: 10px;
+    padding: 8px 10px; background: var(--surface2); border-radius: 7px;
+    border: 1px solid transparent; transition: border-color 0.12s; cursor: pointer;
+  }
+  .team-row:hover { border-color: var(--border); }
+  .team-row.selected { border-color: var(--accent); background: rgba(232,0,45,0.06); }
+  .team-name { font-size: 12px; font-weight: 500; }
+  .tsb-bar-wrap { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .tsb-bar { height: 100%; border-radius: 3px; transition: width 0.4s; }
+  .tsb-num { font-size: 11px; font-family: var(--mono); text-align: right; }
+
+  /* ── WEATHER ── */
+  .weather-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .weather-item {
+    background: var(--surface2); border-radius: 8px; padding: 10px;
+    border: 1px solid var(--border); text-align: center;
+  }
+  .weather-icon { font-size: 22px; margin-bottom: 4px; }
+  .weather-label { font-size: 10px; color: var(--muted); }
+  .weather-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+  /* ── PREDICTOR ── */
+  .pred-score-big {
+    text-align: center; padding: 20px;
+    background: var(--surface2); border-radius: 10px; margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .pred-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .pred-num { font-size: 52px; font-weight: 900; font-family: var(--mono); line-height: 1; margin: 8px 0; }
+  .pred-verdict { font-size: 13px; font-weight: 600; }
+  .pred-factors { display: flex; flex-direction: column; gap: 6px; }
+  .factor-row { display: flex; align-items: center; gap: 10px; }
+  .factor-name { font-size: 11px; color: var(--muted); min-width: 90px; }
+  .factor-bar-wrap { flex: 1; height: 5px; background: var(--bg); border-radius: 3px; }
+  .factor-bar { height: 100%; border-radius: 3px; }
+  .factor-val { font-size: 11px; font-family: var(--mono); min-width: 30px; text-align: right; }
+
+  /* ── SELECTOR CONTROLS ── */
+  .controls { display: flex; gap: 8px; }
+  .ctrl-btn {
+    font-size: 11px; padding: 4px 10px; border-radius: 5px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); cursor: pointer; font-family: var(--font);
+    transition: all 0.12s;
+  }
+  .ctrl-btn:hover, .ctrl-btn.active { border-color: var(--accent); color: var(--text); background: rgba(232,0,45,0.08); }
+
+  /* ── FOOTER NOTE ── */
+  .footnote { font-size: 11px; color: var(--muted); text-align: center; padding: 16px 0 4px; }
+  .footnote span { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo">VR</div>
+    <div>
+      <div class="header h1" style="font-size:15px;font-weight:700;letter-spacing:.01em">Van Rysel Roubaix — Performance Dashboard</div>
+      <div class="subtitle">Continental team · Saison 2025 · Modèle PMC</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge badge-live">● Live</span>
+    <span class="badge badge-season">Saison 2025</span>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- Rider selector -->
+  <div class="rider-bar">
+    <span class="label">Coureur :</span>
+    <button class="rider-btn active" onclick="selectRider(0, this)">
+      <div class="rider-avatar" style="background:#e8002d">JD</div> Julien Duval
+    </button>
+    <button class="rider-btn" onclick="selectRider(1, this)">
+      <div class="rider-avatar" style="background:#3b82f6">MA</div> Marc Aubert
+    </button>
+    <button class="rider-btn" onclick="selectRider(2, this)">
+      <div class="rider-avatar" style="background:#22c55e">TL</div> Thomas Lebrun
+    </button>
+    <button class="rider-btn" onclick="selectRider(3, this)">
+      <div class="rider-avatar" style="background:#f59e0b">PG</div> Pierre Garat
+    </button>
+    <button class="rider-btn" onclick="selectRider(4, this)">
+      <div class="rider-avatar" style="background:#8b5cf6">KM</div> Kevin Morin
+    </button>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="kpi-row">
+    <div class="kpi-card ctl">
+      <div class="kpi-label">CTL — Forme long terme</div>
+      <div class="kpi-value neutral" id="kpi-ctl">72</div>
+      <div class="kpi-sub" id="kpi-ctl-sub">+4 vs semaine dernière</div>
+    </div>
+    <div class="kpi-card atl">
+      <div class="kpi-label">ATL — Fatigue récente</div>
+      <div class="kpi-value" id="kpi-atl" style="color:var(--amber)">81</div>
+      <div class="kpi-sub" id="kpi-atl-sub">Pic de charge · 7j</div>
+    </div>
+    <div class="kpi-card tsb">
+      <div class="kpi-label">TSB — Fraîcheur</div>
+      <div class="kpi-value negative" id="kpi-tsb">−9</div>
+      <div class="kpi-sub" id="kpi-tsb-sub">Phase de charge</div>
+    </div>
+    <div class="kpi-card pred">
+      <div class="kpi-label">Score prédictif</div>
+      <div class="kpi-value" id="kpi-pred" style="color:var(--accent)">78/100</div>
+      <div class="kpi-sub" id="kpi-pred-sub">Condition bonne</div>
+    </div>
+  </div>
+
+  <!-- PMC Chart + Races -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Courbe PMC — 90 derniers jours</div>
+        <div class="controls">
+          <button class="ctrl-btn active" onclick="setPeriod(90,this)">90j</button>
+          <button class="ctrl-btn" onclick="setPeriod(60,this)">60j</button>
+          <button class="ctrl-btn" onclick="setPeriod(30,this)">30j</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="pmcChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Prochaines courses</div>
+        <div class="card-tag">Score de forme</div>
+      </div>
+      <div class="race-list">
+        <div class="race-item">
+          <div class="race-date">12 avr.</div>
+          <div class="race-name">Paris–Roubaix</div>
+          <div class="race-cat cat-hc">HC</div>
+          <div class="race-score score-mid">74</div>
+        </div>
+        <div class="race-item">
+          <div class="race-date">26 avr.</div>
+          <div class="race-name">GP de Denain</div>
+          <div class="race-cat cat-1">Cat.1</div>
+          <div class="race-score score-high">88</div>
+        </div>
+        <div class="race-item">
+          <div class="race-date">3 mai</div>
+          <div class="race-name">4 Jours de Dunkerque</div>
+          <div class="race-cat cat-2">Cat.2</div>
+          <div class="race-score score-high">91</div>
+        </div>
+        <div class="race-item">
+          <div class="race-date">17 mai</div>
+          <div class="race-name">Ronde de l'Oise</div>
+          <div class="race-cat cat-2">Cat.2</div>
+          <div class="race-score score-mid">66</div>
+        </div>
+        <div class="race-item">
+          <div class="race-date">31 mai</div>
+          <div class="race-name">Chrono des Nations</div>
+          <div class="race-cat cat-1">Cat.1</div>
+          <div class="race-score score-low">52</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team + Weather + Predictor -->
+  <div class="grid-3">
+
+    <!-- Team overview -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Vue équipe — TSB</div>
+        <div class="card-tag">Fraîcheur</div>
+      </div>
+      <div class="team-grid" id="teamGrid"></div>
+    </div>
+
+    <!-- Weather Paris-Roubaix -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Météo Paris–Roubaix</div>
+        <div class="card-tag">12 avr. · Arenberg</div>
+      </div>
+      <div class="weather-grid">
+        <div class="weather-item">
+          <div class="weather-icon">🌧️</div>
+          <div class="weather-label">Conditions</div>
+          <div class="weather-val" style="font-size:13px;">Pluie</div>
+        </div>
+        <div class="weather-item">
+          <div class="weather-icon">🌡️</div>
+          <div class="weather-label">Température</div>
+          <div class="weather-val">9°C</div>
+        </div>
+        <div class="weather-item">
+          <div class="weather-icon">💨</div>
+          <div class="weather-label">Vent</div>
+          <div class="weather-val">24 km/h</div>
+        </div>
+        <div class="weather-item">
+          <div class="weather-icon">💧</div>
+          <div class="weather-label">Humidité</div>
+          <div class="weather-val">82%</div>
+        </div>
+        <div class="weather-item">
+          <div class="weather-icon">🪨</div>
+          <div class="weather-label">Pavés</div>
+          <div class="weather-val" style="color:var(--red)">Gras</div>
+        </div>
+        <div class="weather-item">
+          <div class="weather-icon">📉</div>
+          <div class="weather-label">Impact</div>
+          <div class="weather-val" style="font-size:12px;color:var(--amber)">−8 pts</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Predictor -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Race predictor</div>
+        <div class="card-tag" id="pred-rider-name">Julien Duval</div>
+      </div>
+      <div class="pred-score-big">
+        <div class="pred-label">Score Paris–Roubaix</div>
+        <div class="pred-num" id="pred-big" style="color:var(--amber)">74</div>
+        <div class="pred-verdict" style="color:var(--amber)" id="pred-verdict">Condition correcte — pic à venir</div>
+      </div>
+      <div class="pred-factors">
+        <div class="factor-row">
+          <div class="factor-name">Forme (CTL)</div>
+          <div class="factor-bar-wrap"><div class="factor-bar" id="fb-ctl" style="background:var(--blue)"></div></div>
+          <div class="factor-val" id="fv-ctl">72%</div>
+        </div>
+        <div class="factor-row">
+          <div class="factor-name">Fraîcheur (TSB)</div>
+          <div class="factor-bar-wrap"><div class="factor-bar" id="fb-tsb" style="background:var(--green)"></div></div>
+          <div class="factor-val" id="fv-tsb">45%</div>
+        </div>
+        <div class="factor-row">
+          <div class="factor-name">Profil course</div>
+          <div class="factor-bar-wrap"><div class="factor-bar" style="width:85%;background:var(--accent)"></div></div>
+          <div class="factor-val">85%</div>
+        </div>
+        <div class="factor-row">
+          <div class="factor-name">Météo</div>
+          <div class="factor-bar-wrap"><div class="factor-bar" style="width:55%;background:var(--amber)"></div></div>
+          <div class="factor-val">55%</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footnote">
+    Dashboard prototype · Données simulées · Modèle PMC (Bannister 1975) ·
+    <span>Van Rysel Roubaix Continental Team</span>
+  </div>
+</main>
+
+<script>
+// ── DATA ──
+const riders = [
+  { name: 'Julien Duval',  initials:'JD', color:'#e8002d', ctl:72, atl:81, tsb:-9,  pred:74 },
+  { name: 'Marc Aubert',   initials:'MA', color:'#3b82f6', ctl:68, atl:62, tsb:6,   pred:83 },
+  { name: 'Thomas Lebrun', initials:'TL', color:'#22c55e', ctl:80, atl:70, tsb:10,  pred:91 },
+  { name: 'Pierre Garat',  initials:'PG', color:'#f59e0b', ctl:55, atl:74, tsb:-19, pred:48 },
+  { name: 'Kevin Morin',   initials:'KM', color:'#8b5cf6', ctl:76, atl:65, tsb:11,  pred:88 },
+];
+
+let currentRider = 0;
+
+// Generate PMC data
+function genPMC(ctl0, atl0, tsb0, n) {
+  let ctl = ctl0 - 15, atl = atl0 - 5;
+  const ctls=[], atls=[], tsbs=[], labels=[];
+  const now = new Date();
+  for(let i=n;i>=0;i--) {
+    const d = new Date(now); d.setDate(d.getDate()-i);
+    labels.push(d.toLocaleDateString('fr',{month:'short',day:'numeric'}));
+    const tss = 40 + Math.random()*80 + (i<20?30:0) - (i<5?20:0);
+    ctl = ctl + (tss - ctl)/42;
+    atl = atl + (tss - atl)/7;
+    ctls.push(Math.round(ctl*10)/10);
+    atls.push(Math.round(atl*10)/10);
+    tsbs.push(Math.round((ctl-atl)*10)/10);
+  }
+  return {labels, ctls, atls, tsbs};
+}
+
+// ── PMC CHART ──
+const ctx = document.getElementById('pmcChart').getContext('2d');
+let chartData = genPMC(72, 81, -9, 90);
+let pmcChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: chartData.labels,
+    datasets: [
+      { label:'CTL', data: chartData.ctls, borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.07)', borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
+      { label:'ATL', data: chartData.atls, borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.07)', borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
+      { label:'TSB', data: chartData.tsbs, borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,0.05)',  borderWidth:1.5, pointRadius:0, fill:true, tension:0.4, borderDash:[4,3] },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{
+      legend:{ position:'top', labels:{ color:'#7a8599', font:{size:11}, boxWidth:12, padding:14 } },
+      tooltip:{
+        backgroundColor:'#111827', borderColor:'#1e2d45', borderWidth:1,
+        titleColor:'#e8eaf0', bodyColor:'#7a8599',
+        callbacks:{ label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}` }
+      }
+    },
+    scales:{
+      x:{ ticks:{ color:'#7a8599', font:{size:10}, maxTicksLimit:8 }, grid:{ color:'rgba(255,255,255,0.04)' } },
+      y:{ ticks:{ color:'#7a8599', font:{size:10} }, grid:{ color:'rgba(255,255,255,0.04)' } }
+    }
+  }
+});
+
+// ── TEAM GRID ──
+function renderTeam(selectedIdx) {
+  const g = document.getElementById('teamGrid');
+  g.innerHTML = '';
+  riders.forEach((r, i) => {
+    const tsb = r.tsb;
+    const barPct = Math.min(100, Math.max(0, (tsb + 30) / 60 * 100));
+    const barColor = tsb > 5 ? '#22c55e' : tsb > -10 ? '#f59e0b' : '#ef4444';
+    const numColor = tsb > 5 ? '#22c55e' : tsb > -10 ? '#f59e0b' : '#ef4444';
+    const row = document.createElement('div');
+    row.className = 'team-row' + (i===selectedIdx?' selected':'');
+    row.innerHTML = `
+      <div class="team-name">${r.name.split(' ')[0]} ${r.name.split(' ')[1][0]}.
+        <div style="font-size:10px;color:var(--muted);margin-top:1px">CTL ${r.ctl}</div>
+      </div>
+      <div class="tsb-bar-wrap"><div class="tsb-bar" style="width:${barPct}%;background:${barColor}"></div></div>
+      <div class="tsb-num" style="color:${numColor}">${tsb>0?'+':''}${tsb}</div>`;
+    row.onclick = () => selectRider(i, null);
+    g.appendChild(row);
+  });
+}
+
+// ── SELECT RIDER ──
+function selectRider(idx, btn) {
+  currentRider = idx;
+  const r = riders[idx];
+
+  // Update rider buttons
+  document.querySelectorAll('.rider-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+
+  // Update KPIs
+  document.getElementById('kpi-ctl').textContent = r.ctl;
+  document.getElementById('kpi-atl').textContent = r.atl;
+  document.getElementById('kpi-tsb').textContent = (r.tsb>0?'+':'')+r.tsb;
+  document.getElementById('kpi-tsb').className = 'kpi-value ' + (r.tsb>5?'positive':r.tsb>-10?'neutral':'negative');
+  document.getElementById('kpi-pred').textContent = r.pred+'/100';
+  document.getElementById('kpi-ctl-sub').textContent = r.ctl > 70 ? '+4 vs semaine dernière' : '+1 vs semaine dernière';
+  document.getElementById('kpi-atl-sub').textContent = r.atl > 75 ? 'Pic de charge · 7j' : 'Charge modérée · 7j';
+  document.getElementById('kpi-tsb-sub').textContent = r.tsb > 5 ? 'Pic de forme ✓' : r.tsb > -10 ? 'Équilibre' : 'Phase de charge';
+
+  // Predictor
+  document.getElementById('pred-rider-name').textContent = r.name;
+  document.getElementById('pred-big').textContent = r.pred;
+  document.getElementById('pred-big').style.color = r.pred>=85?'var(--green)':r.pred>=65?'var(--amber)':'var(--red)';
+  const verdict = r.pred>=85 ? 'Pic de forme — objectif atteint ✓' : r.pred>=65 ? 'Condition correcte — pic à venir' : 'Pas prêt — phase de charge';
+  const vColor = r.pred>=85 ? 'var(--green)' : r.pred>=65 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('pred-verdict').textContent = verdict;
+  document.getElementById('pred-verdict').style.color = vColor;
+
+  // Factors
+  const ctlPct = Math.round(r.ctl/100*100)+'%';
+  const tsbPct = Math.min(100,Math.max(0,Math.round((r.tsb+30)/60*100)))+'%';
+  document.getElementById('fb-ctl').style.width = ctlPct;
+  document.getElementById('fb-tsb').style.width = tsbPct;
+  document.getElementById('fv-ctl').textContent = ctlPct;
+  document.getElementById('fv-tsb').textContent = tsbPct;
+
+  // Team grid
+  renderTeam(idx);
+
+  // Regen chart
+  const nd = genPMC(r.ctl, r.atl, r.tsb, 90);
+  pmcChart.data.labels = nd.labels;
+  pmcChart.data.datasets[0].data = nd.ctls;
+  pmcChart.data.datasets[1].data = nd.atls;
+  pmcChart.data.datasets[2].data = nd.tsbs;
+  pmcChart.update();
+}
+
+// ── PERIOD CONTROL ──
+function setPeriod(days, btn) {
+  document.querySelectorAll('.ctrl-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const r = riders[currentRider];
+  const nd = genPMC(r.ctl, r.atl, r.tsb, days);
+  pmcChart.data.labels = nd.labels;
+  pmcChart.data.datasets[0].data = nd.ctls;
+  pmcChart.data.datasets[1].data = nd.atls;
+  pmcChart.data.datasets[2].data = nd.tsbs;
+  pmcChart.update();
+}
+
+// ── INIT ──
+renderTeam(0);
+</script>
+</body>
+</html>

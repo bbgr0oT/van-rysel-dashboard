@@ -1,0 +1,199 @@
+[
+  {
+    "id": "daniel-arnes",
+    "nom": "Daniel Årnes",
+    "prenom": "Daniel",
+    "nom_famille": "Årnes",
+    "nationalite": "NOR",
+    "age": 26,
+    "specialite": "puncheur",
+    "profils_course": [
+      "semi_montagne",
+      "semi_classique"
+    ],
+    "ftp_estime": 310,
+    "pcs_slug": "daniel-arnes",
+    "strava_id": null
+  },
+  {
+    "id": "kevin-avoine",
+    "nom": "Kévin Avoine",
+    "prenom": "Kévin",
+    "nom_famille": "Avoine",
+    "nationalite": "FRA",
+    "age": 28,
+    "specialite": "echappee",
+    "profils_course": [
+      "plat_pave",
+      "semi_classique"
+    ],
+    "ftp_estime": 295,
+    "pcs_slug": "kevin-avoine",
+    "strava_id": null
+  },
+  {
+    "id": "remi-capron",
+    "nom": "Rémi Capron",
+    "prenom": "Rémi",
+    "nom_famille": "Capron",
+    "nationalite": "FRA",
+    "age": 26,
+    "specialite": "rouleur",
+    "profils_course": [
+      "plat_pave",
+      "contre_la_montre"
+    ],
+    "ftp_estime": 300,
+    "pcs_slug": "remi-capron",
+    "strava_id": null
+  },
+  {
+    "id": "louis-hardouin",
+    "nom": "Louis Hardouin",
+    "prenom": "Louis",
+    "nom_famille": "Hardouin",
+    "nationalite": "FRA",
+    "age": 25,
+    "specialite": "puncheur",
+    "profils_course": [
+      "plat_pave",
+      "semi_classique"
+    ],
+    "ftp_estime": 290,
+    "pcs_slug": "louis-hardouin",
+    "strava_id": null
+  },
+  {
+    "id": "joppe-heremans",
+    "nom": "Joppe Heremans",
+    "prenom": "Joppe",
+    "nom_famille": "Heremans",
+    "nationalite": "BEL",
+    "age": 23,
+    "specialite": "sprinteur_classique",
+    "profils_course": [
+      "plat_pave",
+      "semi_classique",
+      "sprint"
+    ],
+    "ftp_estime": 305,
+    "pcs_slug": "joppe-heremans",
+    "strava_id": null
+  },
+  {
+    "id": "leandre-huck",
+    "nom": "Léandre Huck",
+    "prenom": "Léandre",
+    "nom_famille": "Huck",
+    "nationalite": "FRA",
+    "age": 22,
+    "specialite": "echappee",
+    "profils_course": [
+      "plat_pave",
+      "semi_classique"
+    ],
+    "ftp_estime": 285,
+    "pcs_slug": "leandre-huck",
+    "strava_id": null
+  },
+  {
+    "id": "maxime-jarnet",
+    "nom": "Maxime Jarnet",
+    "prenom": "Maxime",
+    "nom_famille": "Jarnet",
+    "nationalite": "FRA",
+    "age": 27,
+    "specialite": "echappee",
+    "profils_course": [
+      "semi_montagne",
+      "semi_classique"
+    ],
+    "ftp_estime": 298,
+    "pcs_slug": "maxime-jarnet",
+    "strava_id": null
+  },
+  {
+    "id": "kenny-molly",
+    "nom": "Kenny Molly",
+    "prenom": "Kenny",
+    "nom_famille": "Molly",
+    "nationalite": "BEL",
+    "age": 30,
+    "specialite": "classique",
+    "profils_course": [
+      "plat_pave",
+      "semi_classique",
+      "pave"
+    ],
+    "ftp_estime": 315,
+    "pcs_slug": "kenny-molly",
+    "strava_id": null
+  },
+  {
+    "id": "joes-oosterlinck",
+    "nom": "Joes Oosterlinck",
+    "prenom": "Joes",
+    "nom_famille": "Oosterlinck",
+    "nationalite": "BEL",
+    "age": 24,
+    "specialite": "sprinteur",
+    "profils_course": [
+      "plat_pave",
+      "sprint"
+    ],
+    "ftp_estime": 308,
+    "pcs_slug": "joes-oosterlinck",
+    "strava_id": null
+  },
+  {
+    "id": "antoine-raugel",
+    "nom": "Antoine Raugel",
+    "prenom": "Antoine",
+    "nom_famille": "Raugel",
+    "nationalite": "FRA",
+    "age": 28,
+    "specialite": "classique",
+    "profils_course": [
+      "plat_pave",
+      "pave",
+      "semi_classique"
+    ],
+    "ftp_estime": 320,
+    "pcs_slug": "antoine-raugel",
+    "strava_id": null
+  },
+  {
+    "id": "arnaud-tendon",
+    "nom": "Arnaud Tendon",
+    "prenom": "Arnaud",
+    "nom_famille": "Tendon",
+    "nationalite": "SUI",
+    "age": 23,
+    "specialite": "polyvalent",
+    "profils_course": [
+      "semi_montagne",
+      "semi_classique",
+      "pave"
+    ],
+    "ftp_estime": 302,
+    "pcs_slug": "arnaud-tendon",
+    "strava_id": null
+  },
+  {
+    "id": "killian-theot",
+    "nom": "Killian Théot",
+    "prenom": "Killian",
+    "nom_famille": "Théot",
+    "nationalite": "FRA",
+    "age": 24,
+    "specialite": "sprinteur_classique",
+    "profils_course": [
+      "plat_pave",
+      "sprint",
+      "semi_classique"
+    ],
+    "ftp_estime": 312,
+    "pcs_slug": "killian-theot",
+    "strava_id": null
+  }
+]
